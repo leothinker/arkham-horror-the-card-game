@@ -1,0 +1,12 @@
+[project]
+name = "arkham-horror-the-card-game"
+version = "0.1.0"
+description = "Arkham Horror LCG with AI agent support"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "black", "mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
