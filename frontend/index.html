@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arkham Horror LCG</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: 'Segoe UI', system-ui, sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; }
+      #app { display: flex; flex-direction: column; align-items: center; padding: 20px; }
+      h1 { color: #c9a227; margin-bottom: 20px; text-shadow: 0 0 10px rgba(201,162,39,0.5); }
+      .game-table { display: grid; grid-template-columns: 1fr 300px 1fr; gap: 20px; width: 100%; max-width: 1200px; }
+      .panel { background: #252540; border-radius: 12px; padding: 20px; border: 1px solid #3a3a5c; }
+      .inv-info { display: flex; gap: 20px; margin-bottom: 15px; }
+      .stat { text-align: center; }
+      .stat-value { font-size: 1.5em; font-weight: bold; color: #c9a227; }
+      .stat-label { font-size: 0.8em; color: #888; }
+      .location-panel { grid-column: 2; text-align: center; }
+      .location-name { font-size: 1.3em; color: #fff; margin-bottom: 10px; }
+      .clues { color: #4fc3f7; }
+      .connections { margin-top: 10px; color: #888; font-size: 0.9em; }
+      .enemy-list { margin-top: 15px; }
+      .enemy-item { background: #3a3a5c; padding: 10px; margin: 8px 0; border-radius: 8px; display: flex; justify-content: space-between; }
+      .enemy-health { color: #ef5350; }
+      .hand-panel { grid-column: 1; }
+      .hand-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+      .card { background: linear-gradient(135deg, #2a2a4a, #1a1a3e); border-radius: 8px; padding: 12px; width: 100px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent; }
+      .card:hover { transform: translateY(-5px); box-shadow: 0 5px 20px rgba(201,162,39,0.3); border-color: #c9a227; }
+      .card-name { font-size: 0.75em; font-weight: bold; color: #fff; margin-bottom: 5px; }
+      .card-type { font-size: 0.65em; color: #888; }
+      .card-text { font-size: 0.6em; color: #aaa; margin-top: 5px; line-height: 1.3; }
+      .actions-panel { grid-column: 3; }
+      .action-buttons { display: flex; flex-direction: column; gap: 10px; }
+      .action-btn { background: linear-gradient(135deg, #c9a227, #8a6d1b); color: #1a1a2e; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+      .action-btn:hover { transform: scale(1.02); }
+      .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .chaos-bag { margin-top: 20px; text-align: center; }
+      .chaos-bag-title { color: #888; margin-bottom: 10px; }
+      .event-log { margin-top: 20px; max-height: 150px; overflow-y: auto; font-size: 0.85em; color: #aaa; }
+      .event-log p { padding: 3px 0; border-bottom: 1px solid #333; }
+      .enemy-zone { margin-top: 15px; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h1>🎴 Arkham Horror: The Card Game</h1>
+      <div class="game-table">
+        <div class="panel hand-panel">
+          <h3>🎒 Hand ({{ state.hand.length }} cards)</h3>
+          <div class="hand-cards">
+            <div class="card" v-for="(card, i) in state.hand" :key="i" @click="playCard(i)">
+              <div class="card-name">{{ card.name }}</div>
+              <div class="card-type">{{ card.type_code }}</div>
+              <div class="card-text">{{ truncate(card.text, 60) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel location-panel">
+          <h3>📍 Location</h3>
+          <div class="location-name">{{ state.currentLocation?.name || 'None' }}</div>
+          <div>Clues: <span class="clues">{{ state.currentLocation?.clues || 0 }}</span></div>
+          <div class="connections" v-if="state.currentLocation?.connections?.length">
+            Connected: {{ state.currentLocation.connections.map(l => l.name).join(', ') }}
+          </div>
+          <div class="connections" v-else>No connections</div>
+
+          <div class="chaos-bag">
+            <div class="chaos-bag-title">Chaos Bag</div>
+            <div>Tokens: {{ state.chaosBagTokens }}</div>
+            <button class="action-btn" @click="drawChaosToken" style="margin-top:10px">Draw Token</button>
+          </div>
+        </div>
+
+        <div class="panel actions-panel">
+          <h3>⚔️ Actions</h3>
+          <div class="action-buttons">
+            <div style="margin-bottom: 10px; color: #888;">Actions: <span style="color:#c9a227">{{ state.actions }}</span></div>
+            <button class="action-btn" @click="attack" :disabled="!canAttack">Attack Enemy</button>
+            <button class="action-btn" @click="investigate" :disabled="!canInvestigate">Investigate</button>
+            <button class="action-btn" @click="evade" :disabled="!canEvade">Evade</button>
+            <button class="action-btn" @click="move">Move</button>
+            <button class="action-btn" @click="endTurn" style="background: linear-gradient(135deg, #555, #333)">End Turn</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 20px; width: 100%; max-width: 1200px;">
+        <h3>👹 Enemies at Location</h3>
+        <div class="enemy-list">
+          <div class="enemy-item" v-for="(enemy, i) in state.currentLocation?.enemies" :key="i">
+            <span>{{ enemy.name }}</span>
+            <span class="enemy-health">HP: {{ enemy.health }} DMG: {{ enemy.damage }}</span>
+          </div>
+          <div v-if="!state.currentLocation?.enemies?.length" style="color:#888">No enemies here.</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 20px; width: 100%; max-width: 1200px;">
+        <h3>📜 Event Log</h3>
+        <div class="event-log">
+          <p v-for="(event, i) in state.eventLog.slice().reverse()" :key="i">{{ event }}</p>
+          <p v-if="!state.eventLog.length" style="color:#666">No events yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { createApp, reactive, computed, onMounted } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js'
+
+      createApp({
+        setup() {
+          const state = reactive({
+            investigator: null,
+            currentLocation: null,
+            hand: [],
+            actions: 3,
+            chaosBagTokens: ['SKULL', 'SKULL', 'CULTIST', 'TABLET', 'TENTACLE', 'AUTOFAIL', 'BLESS', 'BLESS'],
+            eventLog: [],
+            lastChaosToken: null,
+          })
+
+          // Load card data
+          const allCards = reactive({ list: [] })
+
+          onMounted(async () => {
+            const res = await fetch('/cards-core.json')
+            allCards.list = await res.json()
+            initGame()
+          })
+
+          function initGame() {
+            // Find Roland Banks
+            const roland = allCards.list.find(c => c.code === '01001')
+            if (!roland) return
+
+            // Simple deck from core set cards
+            const deckCards = allCards.list.filter(c =>
+              ['01029', '01030', '01031', '01033', '01034'].includes(c.code)
+            ).slice(0, 10)
+
+            state.investigator = {
+              name: roland.name,
+              health: roland.health,
+              sanity: roland.sanity,
+              currentHealth: roland.health,
+              currentSanity: roland.sanity,
+              combat: roland.skill_combat,
+              intellect: roland.skill_intellect,
+              agility: roland.skill_agility,
+              willpower: roland.skill_willpower,
+              resources: 4,
+            }
+
+            state.hand = deckCards.slice(0, 5).map(c => ({
+              name: c.name,
+              code: c.code,
+              type_code: c.type_name,
+              text: stripHtml(c.text || ''),
+              cost: c.cost || 0,
+              skill_combat: c.skill_combat || 0,
+              skill_intellect: c.skill_intellect || 0,
+            }))
+
+            state.currentLocation = {
+              name: 'The House',
+              clues: 3,
+              enemies: [
+                { name: 'Ghoul', health: 2, damage: 2 },
+                { name: 'Cultist', health: 2, damage: 1 },
+              ],
+              connections: [
+                { name: 'Garden' },
+                { name: 'Attic' },
+              ],
+            }
+
+            state.actions = 3
+            addEvent('Game started! Defeat the enemies and find all clues.')
+          }
+
+          function stripHtml(html) {
+            return html.replace(/<[^>]*>/g, '').replace(/\[.*?\]/g, '')
+          }
+
+          function addEvent(msg) {
+            state.eventLog.push(`[${new Date().toLocaleTimeString()}] ${msg}`)
+          }
+
+          function truncate(text, len) {
+            return text && text.length > len ? text.slice(0, len) + '...' : text || ''
+          }
+
+          const canAttack = computed(() => state.actions > 0 && state.currentLocation?.enemies?.length > 0)
+          const canInvestigate = computed(() => state.actions > 0 && state.currentLocation?.clues > 0)
+          const canEvade = computed(() => state.actions > 0 && state.currentLocation?.enemies?.length > 0)
+
+          function attack() {
+            if (!canAttack.value) return
+            const enemy = state.currentLocation.enemies[0]
+            const baseSkill = state.investigator.combat
+            const token = state.chaosBagTokens[Math.floor(Math.random() * state.chaosBagTokens.length)]
+            const tokenVals = { BLESS: 2, BLESS_2: 2, SKULL: -2, CULTIST: -1, TABLET: -2, TENTACLE: -3, AUTOFAIL: -99 }
+            const val = tokenVals[token] || -2
+            state.lastChaosToken = `${token} (${val})`
+
+            if (token === 'AUTOFAIL' || baseSkill + val < 2) {
+              addEvent(`Attack failed! Token: ${state.lastChaosToken}. Took ${enemy.damage} damage!`)
+              state.investigator.currentHealth -= enemy.damage
+            } else {
+              enemy.health--
+              addEvent(`Attack success! Token: ${state.lastChaosToken}. Enemy now has ${enemy.health} HP.`)
+              if (enemy.health <= 0) {
+                state.currentLocation.enemies.shift()
+                addEvent(`${enemy.name} defeated!`)
+              }
+            }
+            state.actions--
+          }
+
+          function investigate() {
+            if (!canInvestigate.value) return
+            state.currentLocation.clues--
+            addEvent(`Investigate success! Found 1 clue. (${state.currentLocation.clues} remaining)`)
+            if (state.currentLocation.clues === 0) {
+              addEvent('All clues found! Mission accomplished!')
+            }
+            state.actions--
+          }
+
+          function evade() {
+            if (!canEvade.value) return
+            addEvent('Evaded enemy (MVP - full evade logic TBD)')
+            state.actions--
+          }
+
+          function move() {
+            if (state.currentLocation.connections.length === 0) {
+              addEvent('No connected locations!')
+              return
+            }
+            const next = state.currentLocation.connections[0]
+            addEvent(`Moved from ${state.currentLocation.name} to ${next.name}`)
+            state.currentLocation.name = next.name
+            state.currentLocation.connections = [{ name: 'The House' }, { name: 'Basement' }]
+            state.actions--
+          }
+
+          function endTurn() {
+            addEvent('Turn ended. Drawing cards...')
+            state.actions = 3
+            // Draw 1 card
+            if (allCards.list.length > 0) {
+              const newCard = allCards.list[Math.floor(Math.random() * allCards.list.length)]
+              state.hand.push({
+                name: newCard.name,
+                code: newCard.code,
+                type_code: newCard.type_name,
+                text: stripHtml(newCard.text || ''),
+              })
+              addEvent(`Drew: ${newCard.name}`)
+            }
+          }
+
+          function playCard(index) {
+            const card = state.hand[index]
+            addEvent(`Played: ${card.name}`)
+            state.hand.splice(index, 1)
+            // For MVP, just remove from hand. Full card effects TBD.
+          }
+
+          function drawChaosToken() {
+            const token = state.chaosBagTokens[Math.floor(Math.random() * state.chaosBagTokens.length)]
+            const vals = { BLESS: 2, SKULL: -2, CULTIST: -1, TABLET: -2, TENTACLE: -3, AUTOFAIL: -99 }
+            addEvent(`Chaos token drawn: ${token} (${vals[token] || 0})`)
+          }
+
+          return { state, canAttack, canInvestigate, canEvade, attack, investigate, evade, move, endTurn, playCard, drawChaosToken, truncate }
+        }
+      }).mount('#app')
+    </script>
+  </body>
+</html>
