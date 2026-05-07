@@ -1,5 +1,5 @@
 {
-  "name": "arkham-horror-the-card-game",
+  "name": "arkham-horror-the-card-game-frontend",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -8,13 +8,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.4.0",
-    "pinia": "^2.1.0"
+    "vue": "^3.4.21"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.0.0",
-    "typescript": "^5.3.0",
-    "vite": "^5.0.0",
-    "vue-tsc": "^1.8.0"
+    "@vitejs/plugin-vue": "^5.0.4",
+    "typescript": "^5.4.0",
+    "vite": "^5.2.0",
+    "vue-tsc": "^2.0.6"
   }
 }
