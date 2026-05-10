@@ -20,6 +20,11 @@ from src.engine.effects import (
     Sequence, Conditional, IfSkillTestSucceeds, Repeat,
 )
 
+from src.engine.scenario import (
+    EncounterSet, ScenarioState, ActCard, ActDeck, AgendaCard, AgendaDeck,
+    ScenarioDefinition, Scenario, EncounterCard, EncounterDeck, create_scenario,
+)
+
 __all__ = [
     'Phase', 'PhaseStep', 'CardType', 'Faction', 'ChaosTokenType',
     'ChaosToken', 'ChaosBag', 'Card', 'Investigator', 'Enemy', 'Location',
@@ -30,5 +35,8 @@ __all__ = [
     'Effects', 'CardRegistry', 'Cost',
     'DealDamage', 'GainResources', 'DrawCards', 'DiscoverClues',
     'HealDamage', 'AddAction', 'SealToken', 'ModifySkill',
-    'EffectSequence', 'Conditional', 'IfSkillTestSucceeds', 'Repeat',
+    'Sequence', 'Conditional', 'IfSkillTestSucceeds', 'Repeat',
+    # Scenario System
+    'EncounterSet', 'ScenarioState', 'ActCard', 'ActDeck', 'AgendaCard', 'AgendaDeck',
+    'ScenarioDefinition', 'Scenario', 'EncounterCard', 'EncounterDeck', 'create_scenario',
 ]
