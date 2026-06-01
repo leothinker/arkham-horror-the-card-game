@@ -5,6 +5,7 @@ A full-stack implementation of Arkham Horror LCG with AI agent support.
 ## 🎯 Goal
 
 Build an immersive, high-fidelity electronic version of Arkham Horror: The Card Game with:
+
 - **Rich UI/UX** — immersive card effects, animations, atmosphere
 - **Multiplayer** — play with friends (online/local)
 - **AI Investigators** — RL/MCTS-powered AI teammates
@@ -13,21 +14,25 @@ Build an immersive, high-fidelity electronic version of Arkham Horror: The Card 
 ## 🔧 Tech Stack
 
 ### Frontend
+
 - **Vue 3 + TypeScript** — reactive UI components
 - **Phaser/PixiJS** — card animations, particle effects, visual polish
 - **Capacitor** — mobile packaging
 - **Electron** — desktop packaging
 
 ### Backend (Rules Engine)
+
 - **Python (FastAPI)** — game state management, rule enforcement
 - **WebSocket** — real-time multiplayer sync
 - **Gymnasium interface** — AI agent integration
 
 ### AI
+
 - **IS-MCTS** — Information Set Monte Carlo Tree Search for imperfect-information reasoning
 - **PyTorch + Stable-Baselines3** — RL training (future)
 
 ### Data
+
 - **ArkhamDB API** — card images, text, metadata
 - **PostgreSQL** — campaign storage, user accounts
 
@@ -72,6 +77,7 @@ python3 server.py
 ## 🔜 Roadmap
 
 ### Phase 1: Core Engine
+
 - [x] Game state, entities (Investigator, Location, Enemy, Card)
 - [x] Skill test resolution with event bus
 - [ ] Full card effect DSL parser
@@ -79,17 +85,20 @@ python3 server.py
 - [ ] ArkhamDB API integration for card data
 
 ### Phase 2: Multiplayer
+
 - [ ] WebSocket room system
 - [ ] State synchronization
 - [ ] Turn validation
 
 ### Phase 3: Frontend Polish
+
 - [ ] Card animations (draw, play, hover)
 - [ ] Chaos bag visual
 - [ ] Location map with drag navigation
 - [ ] Background music / SFX
 
 ### Phase 4: AI
+
 - [ ] MCTS agent
 - [ ] Gymnasium env wrapper
 - [ ] RL training loop
@@ -97,10 +106,10 @@ python3 server.py
 
 ## 📚 Reference Repositories
 
-| Repo | Purpose | Notes |
-|------|---------|-------|
+| Repo                       | Purpose                      | Notes                                                                       |
+| -------------------------- | ---------------------------- | --------------------------------------------------------------------------- |
 | `arkham-horror-reference/` | halogenandtoast/ArkhamHorror | Elixir backend, Vue frontend — full implementation, good for rule reference |
-| `noname-reference/` | libnoname/noname | Pure JS/TS — excellent UI/UX, cross-platform (Electron + Capacitor) |
+| `noname-reference/`        | libnoname/noname             | Pure JS/TS — excellent UI/UX, cross-platform (Electron + Capacitor)         |
 
 ## 🤔 Key Design Decisions
 
@@ -116,3 +125,7 @@ python3 server.py
 - **RE (Resource Equivalence)** model: convert all decisions to a common currency
 - **Event Stack** for nested card triggers (not simple callbacks)
 - **Dynamic value learning** via RL instead of hard-coded收益
+
+## LICENSE
+
+GPLv3
